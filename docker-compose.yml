@@ -1,0 +1,181 @@
+# Community SQLi Playground - local Docker Compose environment
+#
+# Required secrets are provided through environment variables or a local .env file
+# (see .env.docker.example). Development-only defaults are used for disposable lab
+# databases; never reuse these lab credentials in production.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${APP_PORT:-8000}:80"
+    environment:
+      APP_NAME: "Community SQLi Playground"
+      APP_ENV: production
+      APP_KEY: "${APP_KEY:?APP_KEY must be set}"
+      APP_DEBUG: "false"
+      APP_URL: "${APP_URL:-http://localhost:8000}"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: "${DB_DATABASE:-sqli_playground}"
+      DB_USERNAME: "${DB_USERNAME:-sqli_app}"
+      DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD must be set}"
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE:-sqli_playground}"
+      MYSQL_USER: "${DB_USERNAME:-sqli_app}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD must be set}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-local_root_dev_only}"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Isolated educational labs. Start explicitly with: docker compose --profile labs up
+  # Labs use dummy data only, have no public ports, and live on internal networks.
+  # ---------------------------------------------------------------------------
+
+  lab_vulnerable:
+    build:
+      context: ./labs/vulnerable
+      dockerfile: Dockerfile
+    profiles: ["labs"]
+    environment:
+      LAB_DB_HOST: lab_vulnerable_db
+      LAB_DB_PORT: "3306"
+      LAB_DB_NAME: lab_vulnerable
+      LAB_DB_USER: lab_vuln_user
+      LAB_DB_PASSWORD: "${LAB_VULN_DB_PASSWORD:-lab_vulnerable_dummy_password}"
+      LAB_RESET_TOKEN: "${LAB_VULN_RESET_TOKEN:-local-lab-reset-token}"
+    depends_on:
+      lab_vulnerable_db:
+        condition: service_healthy
+    expose:
+      - "8080"
+    networks:
+      - lab_vulnerable_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  lab_vulnerable_db:
+    build:
+      context: ./labs/vulnerable
+      dockerfile: Dockerfile.db
+    profiles: ["labs"]
+    environment:
+      MYSQL_DATABASE: lab_vulnerable
+      MYSQL_USER: lab_vuln_user
+      MYSQL_PASSWORD: "${LAB_VULN_DB_PASSWORD:-lab_vulnerable_dummy_password}"
+      MYSQL_ROOT_PASSWORD: "${LAB_VULN_DB_ROOT_PASSWORD:-lab_vulnerable_root_dummy_password}"
+    volumes:
+      - lab_vulnerable_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - lab_vulnerable_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  lab_secure:
+    build:
+      context: ./labs/secure
+      dockerfile: Dockerfile
+    profiles: ["labs"]
+    environment:
+      LAB_DB_HOST: lab_secure_db
+      LAB_DB_PORT: "3306"
+      LAB_DB_NAME: lab_secure
+      LAB_DB_USER: lab_secure_app
+      LAB_DB_PASSWORD: lab_secure_dummy_app_password
+      LAB_RESET_DB_USER: lab_secure_admin
+      LAB_RESET_DB_PASSWORD: "${LAB_SECURE_DB_PASSWORD:-lab_secure_dummy_admin_password}"
+      LAB_RESET_TOKEN: "${LAB_SECURE_RESET_TOKEN:-local-lab-reset-token}"
+    depends_on:
+      lab_secure_db:
+        condition: service_healthy
+    expose:
+      - "8080"
+    networks:
+      - lab_secure_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  lab_secure_db:
+    build:
+      context: ./labs/secure
+      dockerfile: Dockerfile.db
+    profiles: ["labs"]
+    environment:
+      MYSQL_DATABASE: lab_secure
+      MYSQL_USER: lab_secure_admin
+      MYSQL_PASSWORD: "${LAB_SECURE_DB_PASSWORD:-lab_secure_dummy_admin_password}"
+      MYSQL_ROOT_PASSWORD: "${LAB_SECURE_DB_ROOT_PASSWORD:-lab_secure_root_dummy_password}"
+    volumes:
+      - lab_secure_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - lab_secure_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  lab_vulnerable_db_data:
+  lab_secure_db_data:
+
+networks:
+  app_net:
+    driver: bridge
+  lab_vulnerable_net:
+    driver: bridge
+    internal: true
+  lab_secure_net:
+    driver: bridge
+    internal: true

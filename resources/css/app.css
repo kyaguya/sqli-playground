@@ -1,0 +1,228 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+:root {
+    --sqli-navy: #0b1220;
+    --sqli-navy-2: #0f1b2d;
+    --sqli-card: #111f33;
+    --sqli-border: #1f3554;
+    --sqli-green: #22c55e;
+    --sqli-green-dark: #16a34a;
+    --sqli-text: #e2e8f0;
+    --sqli-muted: #94a3b8;
+}
+
+body {
+    background:
+        radial-gradient(circle at top right, rgba(34, 197, 94, 0.08), transparent 35%),
+        var(--sqli-navy);
+    color: var(--sqli-text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+}
+
+a {
+    color: var(--sqli-green);
+}
+
+a:hover {
+    color: #4ade80;
+}
+
+.navbar {
+    background: rgba(11, 18, 32, 0.96);
+    border-bottom: 1px solid var(--sqli-border);
+    backdrop-filter: blur(8px);
+}
+
+.navbar-brand {
+    color: var(--sqli-green) !important;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.navbar .nav-link {
+    color: var(--sqli-text) !important;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+    color: var(--sqli-green) !important;
+}
+
+.card {
+    background: var(--sqli-card);
+    border: 1px solid var(--sqli-border);
+    border-radius: 0.75rem;
+    color: var(--sqli-text);
+}
+
+.card-header {
+    background: rgba(15, 27, 45, 0.8);
+    border-bottom: 1px solid var(--sqli-border);
+    font-weight: 600;
+}
+
+.hero {
+    background: linear-gradient(135deg, #0f1b2d 0%, #0b1220 60%, rgba(34, 197, 94, 0.12) 100%);
+    border: 1px solid var(--sqli-border);
+    border-radius: 1rem;
+}
+
+.stat-card .stat-value {
+    color: var(--sqli-green);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.stat-card .stat-label {
+    color: var(--sqli-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+}
+
+.btn-success,
+.btn-primary {
+    background: var(--sqli-green);
+    border-color: var(--sqli-green);
+    color: #052e16;
+    font-weight: 600;
+}
+
+.btn-success:hover,
+.btn-primary:hover {
+    background: #4ade80;
+    border-color: #4ade80;
+    color: #052e16;
+}
+
+.btn-outline-success {
+    border-color: var(--sqli-green);
+    color: var(--sqli-green);
+}
+
+.btn-outline-success:hover {
+    background: var(--sqli-green);
+    color: #052e16;
+}
+
+.badge-beginner {
+    background: #064e3b;
+    color: #6ee7b7;
+}
+
+.badge-intermediate {
+    background: #78350f;
+    color: #fcd34d;
+}
+
+.badge-advanced {
+    background: #7f1d1d;
+    color: #fca5a5;
+}
+
+.badge-category {
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--sqli-text);
+    --bs-table-border-color: var(--sqli-border);
+    --bs-table-hover-bg: rgba(34, 197, 94, 0.06);
+    --bs-table-hover-color: var(--sqli-text);
+    color: var(--sqli-text);
+}
+
+.table thead th {
+    color: var(--sqli-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.form-control,
+.form-select {
+    background: #0b1627;
+    border: 1px solid var(--sqli-border);
+    color: var(--sqli-text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background: #0b1627;
+    color: var(--sqli-text);
+    border-color: var(--sqli-green);
+    box-shadow: 0 0 0 0.2rem rgba(34, 197, 94, 0.15);
+}
+
+.form-control::placeholder {
+    color: #64748b;
+}
+
+.form-label {
+    color: #cbd5e1;
+    font-weight: 500;
+}
+
+.form-text,
+.text-muted,
+small.text-muted {
+    color: var(--sqli-muted) !important;
+}
+
+code,
+pre {
+    background: #081120;
+    color: #86efac;
+    border: 1px solid var(--sqli-border);
+    border-radius: 0.4rem;
+}
+
+pre {
+    padding: 1rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+}
+
+code {
+    padding: 0.1rem 0.35rem;
+}
+
+.pre-line {
+    white-space: pre-line;
+}
+
+.alert {
+    border-radius: 0.6rem;
+}
+
+.progress {
+    background: #0b1627;
+    border: 1px solid var(--sqli-border);
+    height: 0.75rem;
+}
+
+.progress-bar {
+    background: var(--sqli-green);
+}
+
+.rank-badge {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--sqli-green);
+    font-weight: 700;
+}
+
+footer {
+    border-top: 1px solid var(--sqli-border);
+    color: var(--sqli-muted);
+}
