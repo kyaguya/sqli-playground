@@ -3,23 +3,20 @@
 @section('title', 'Forgot Password')
 
 @section('content')
-    <div class="row justify-content-center">
-        <div class="col-md-7 col-lg-5">
-            <div class="card">
-                <div class="card-header">Reset your password</div>
-                <div class="card-body">
-                    <p class="text-muted">Enter your email address and we will generate a password reset link.</p>
-                    <form method="POST" action="{{ route('password.email') }}">
-                        @csrf
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email address</label>
-                            <input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" required autofocus>
-                            @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-                        <button type="submit" class="btn btn-success w-100">Email Password Reset Link</button>
-                    </form>
-                </div>
+    <x-auth-shell eyebrow="Account recovery" title="Reset your password" subtitle="Enter your email address and we will generate a password reset link.">
+        <form method="POST" action="{{ route('password.email') }}">
+            @csrf
+            <div class="mb-3">
+                <label for="email" class="form-label">Email address</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" placeholder="you@example.com" required autofocus autocomplete="username">
+                @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-        </div>
-    </div>
+            <button type="submit" class="btn btn-success w-100">
+                <x-icon name="mail" /> Email Password Reset Link
+            </button>
+        </form>
+        <p class="auth-switch">
+            Remembered your password? <a href="{{ route('login') }}" class="fw-semibold">Back to log in</a>
+        </p>
+    </x-auth-shell>
 @endsection

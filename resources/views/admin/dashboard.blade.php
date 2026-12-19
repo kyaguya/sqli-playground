@@ -3,58 +3,70 @@
 @section('title', 'Admin Dashboard')
 
 @section('content')
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
-        <div>
-            <h1 class="h3 mb-1">Administration</h1>
-            <p class="text-muted mb-0">Monitor the platform, manage users, and curate educational challenges.</p>
-        </div>
-        <a href="{{ route('admin.challenges.create') }}" class="btn btn-success">New Challenge</a>
-    </div>
+    <x-page-header eyebrow="Admin Console" title="Administration" subtitle="Monitor the platform, manage users, and curate educational challenges.">
+        <a href="{{ route('admin.challenges.create') }}" class="btn btn-success">
+            <x-icon name="plus" /> New Challenge
+        </a>
+    </x-page-header>
 
     <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-2">
-            <div class="card stat-card h-100"><div class="card-body"><div class="stat-value">{{ $stats['total_users'] }}</div><div class="stat-label">Users</div></div></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <x-stat-card label="Users" :value="$stats['total_users']" icon="users" tone="cyan" />
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card stat-card h-100"><div class="card-body"><div class="stat-value">{{ $stats['total_challenges'] }}</div><div class="stat-label">Challenges</div></div></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <x-stat-card label="Challenges" :value="$stats['total_challenges']" icon="book-open" tone="violet" />
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card stat-card h-100"><div class="card-body"><div class="stat-value">{{ $stats['active_challenges'] }}</div><div class="stat-label">Active</div></div></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <x-stat-card label="Active" :value="$stats['active_challenges']" icon="zap" tone="emerald" />
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card stat-card h-100"><div class="card-body"><div class="stat-value">{{ $stats['inactive_challenges'] }}</div><div class="stat-label">Drafts</div></div></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <x-stat-card label="Drafts" :value="$stats['inactive_challenges']" icon="file-text" tone="amber" />
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card stat-card h-100"><div class="card-body"><div class="stat-value">{{ $stats['total_submissions'] }}</div><div class="stat-label">Submissions</div></div></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <x-stat-card label="Submissions" :value="$stats['total_submissions']" icon="flag" tone="cyan" />
         </div>
-        <div class="col-6 col-lg-2">
-            <div class="card stat-card h-100"><div class="card-body"><div class="stat-value">{{ $stats['correct_submissions'] }}</div><div class="stat-label">Correct</div></div></div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <x-stat-card label="Correct" :value="$stats['correct_submissions']" icon="check-circle" tone="emerald" />
         </div>
     </div>
 
     <div class="row g-4">
         <div class="col-lg-7">
-            <div class="card mb-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Recent Submissions</span>
-                    <a href="{{ route('admin.submissions.index') }}" class="small">Monitor all</a>
+            <div class="card mb-4 overflow-hidden">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center gap-2"><x-icon name="history" /> Recent Submissions</span>
+                    <a href="{{ route('admin.submissions.index') }}" class="section-link">Monitor all <x-icon name="arrow-right" /></a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead>
-                            <tr><th>User</th><th>Challenge</th><th>Result</th><th>Points</th><th>Time</th></tr>
+                            <tr>
+                                <th>User</th>
+                                <th>Challenge</th>
+                                <th>Result</th>
+                                <th>Points</th>
+                                <th>Time</th>
+                            </tr>
                         </thead>
                         <tbody>
                             @forelse ($recentSubmissions as $submission)
                                 <tr>
-                                    <td>{{ $submission->user->name ?? 'Deleted user' }}</td>
+                                    <td class="fw-semibold">{{ $submission->user->name ?? 'Deleted user' }}</td>
                                     <td>{{ $submission->challenge->title ?? 'Deleted challenge' }}</td>
-                                    <td><span class="badge {{ $submission->is_correct ? 'bg-success text-dark' : 'bg-danger' }}">{{ $submission->is_correct ? 'Correct' : 'Incorrect' }}</span></td>
+                                    <td>
+                                        <span class="badge {{ $submission->is_correct ? 'bg-success' : 'bg-danger' }}">
+                                            {{ $submission->is_correct ? 'Correct' : 'Incorrect' }}
+                                        </span>
+                                    </td>
                                     <td>{{ $submission->points_awarded }}</td>
-                                    <td class="text-muted small">{{ $submission->created_at->diffForHumans() }}</td>
+                                    <td class="text-muted small text-nowrap">{{ $submission->created_at->diffForHumans() }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="text-center text-muted py-3">No submissions yet.</td></tr>
+                                <tr>
+                                    <td colspan="5">
+                                        <x-empty-state icon="flag" title="No submissions yet" message="Learner flag attempts will appear here." />
+                                    </td>
+                                </tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -62,31 +74,60 @@
             </div>
 
             <div class="card">
-                <div class="card-header">Quick Links</div>
-                <div class="card-body d-flex flex-wrap gap-2">
-                    <a href="{{ route('admin.challenges.index') }}" class="btn btn-outline-success btn-sm">Challenge Management</a>
-                    <a href="{{ route('admin.users.index') }}" class="btn btn-outline-success btn-sm">User Management</a>
-                    <a href="{{ route('admin.submissions.index') }}" class="btn btn-outline-success btn-sm">Submission Monitoring</a>
-                    <a href="{{ route('admin.announcements.index') }}" class="btn btn-outline-success btn-sm">Announcements</a>
-                    <a href="{{ route('admin.audit-logs.index') }}" class="btn btn-outline-success btn-sm">Audit Logs</a>
+                <div class="card-header d-flex align-items-center gap-2">
+                    <x-icon name="zap" /> Quick Links
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <a href="{{ route('admin.challenges.index') }}" class="quick-link">
+                                <x-icon name="book-open" /> Challenge Management
+                            </a>
+                        </div>
+                        <div class="col-sm-6">
+                            <a href="{{ route('admin.users.index') }}" class="quick-link">
+                                <x-icon name="users" /> User Management
+                            </a>
+                        </div>
+                        <div class="col-sm-6">
+                            <a href="{{ route('admin.submissions.index') }}" class="quick-link">
+                                <x-icon name="flag" /> Submission Monitoring
+                            </a>
+                        </div>
+                        <div class="col-sm-6">
+                            <a href="{{ route('admin.announcements.index') }}" class="quick-link">
+                                <x-icon name="sparkles" /> Announcements
+                            </a>
+                        </div>
+                        <div class="col-sm-6">
+                            <a href="{{ route('admin.audit-logs.index') }}" class="quick-link">
+                                <x-icon name="history" /> Audit Logs
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="col-lg-5">
             <div class="card">
-                <div class="card-header">Recent Activity</div>
-                <div class="list-group list-group-flush">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <x-icon name="activity" /> Recent Activity
+                </div>
+                <div class="card-body">
                     @forelse ($recentActivity as $log)
-                        <div class="list-group-item bg-transparent border-secondary">
-                            <div class="d-flex justify-content-between gap-2">
-                                <span class="small fw-semibold">{{ $log->action }}</span>
-                                <span class="text-muted small">{{ $log->created_at->diffForHumans() }}</span>
+                        <div class="activity-item">
+                            <span class="activity-dot" aria-hidden="true"></span>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <span class="small fw-semibold"><code>{{ $log->action }}</code></span>
+                                    <span class="text-muted small text-nowrap">{{ $log->created_at->diffForHumans() }}</span>
+                                </div>
+                                <div class="text-muted small mt-1">{{ $log->user->name ?? 'System' }}</div>
                             </div>
-                            <div class="text-muted small">{{ $log->user->name ?? 'System' }}</div>
                         </div>
                     @empty
-                        <div class="p-3 text-muted small">No activity recorded yet.</div>
+                        <x-empty-state icon="activity" title="No activity recorded yet" message="Administrative actions and security events will appear here." />
                     @endforelse
                 </div>
             </div>

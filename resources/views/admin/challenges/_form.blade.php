@@ -11,9 +11,12 @@
 
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="card mb-4">
-                <div class="card-header">Challenge Content</div>
+            <div class="card">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <x-icon name="file-text" /> Challenge Content
+                </div>
                 <div class="card-body">
+                    <p class="form-section-note">This content is shown to participants on the challenge detail page.</p>
                     <div class="row g-3">
                         <div class="col-md-7">
                             <label for="title" class="form-label">Title</label>
@@ -48,7 +51,7 @@
                             <label for="defensive_explanation" class="form-label">Defensive Explanation</label>
                             <textarea id="defensive_explanation" name="defensive_explanation" rows="3" class="form-control">{{ old('defensive_explanation', $challenge->defensive_explanation ?? '') }}</textarea>
                         </div>
-                        <div class="col-12">
+                        <div class="col-12 mb-0">
                             <label for="remediation_guidance" class="form-label">Remediation Guidance</label>
                             <textarea id="remediation_guidance" name="remediation_guidance" rows="3" class="form-control">{{ old('remediation_guidance', $challenge->remediation_guidance ?? '') }}</textarea>
                         </div>
@@ -59,7 +62,9 @@
 
         <div class="col-lg-4">
             <div class="card mb-4">
-                <div class="card-header">Classification &amp; Scoring</div>
+                <div class="card-header d-flex align-items-center gap-2">
+                    <x-icon name="layers" /> Classification &amp; Scoring
+                </div>
                 <div class="card-body">
                     <div class="mb-3">
                         <label for="category" class="form-label">Category</label>
@@ -80,7 +85,7 @@
                         <input id="points" type="number" min="1" max="1000" name="points" value="{{ old('points', $challenge->points ?? 10) }}" class="form-control @error('points') is-invalid @enderror" required>
                         @error('points')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="form-check mb-3">
+                    <div class="form-check mb-0">
                         <input type="hidden" name="is_active" value="0">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="is_active" @checked(old('is_active', $challenge->is_active ?? false))>
                         <label class="form-check-label" for="is_active">Published (visible to participants)</label>
@@ -89,18 +94,22 @@
             </div>
 
             <div class="card mb-4">
-                <div class="card-header">Flag Verification</div>
+                <div class="card-header d-flex align-items-center gap-2">
+                    <x-icon name="lock" /> Flag Verification
+                </div>
                 <div class="card-body">
                     <label for="flag" class="form-label">Expected Flag</label>
                     <input id="flag" type="text" name="flag" value="" class="form-control @error('flag') is-invalid @enderror" placeholder="{{ $isEdit ? 'Leave blank to keep current flag' : 'flag{...}' }}" autocomplete="off" spellcheck="false" @required(! $isEdit)>
                     @error('flag')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    <p class="form-text mb-0">The flag is hashed on the server. Existing flags and hashes are never displayed.</p>
+                    <p class="form-text mb-0 mt-2">The flag is hashed on the server. Existing flags and hashes are never displayed.</p>
                 </div>
             </div>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success flex-grow-1">{{ $isEdit ? 'Save Changes' : 'Create Challenge' }}</button>
-                <a href="{{ route('admin.challenges.index') }}" class="btn btn-outline-success">Cancel</a>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-success flex-grow-1">
+                    <x-icon name="check" /> {{ $isEdit ? 'Save Changes' : 'Create Challenge' }}
+                </button>
+                <a href="{{ route('admin.challenges.index') }}" class="btn btn-outline-secondary">Cancel</a>
             </div>
         </div>
     </div>
