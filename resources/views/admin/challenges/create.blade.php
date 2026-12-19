@@ -3,10 +3,11 @@
 @section('title', 'Create Challenge')
 
 @section('content')
-    <div class="mb-4">
-        <h1 class="h3 mb-1">Create Challenge</h1>
-        <p class="text-muted mb-0">Add a new educational challenge. Drafts remain hidden from participants until published.</p>
-    </div>
+    <x-page-header eyebrow="Admin Content" title="Create Challenge" subtitle="Add a new educational challenge. Drafts remain hidden from participants until published.">
+        <a href="{{ route('admin.challenges.index') }}" class="btn btn-outline-secondary">
+            <x-icon name="arrow-left" /> Back to Challenges
+        </a>
+    </x-page-header>
 
     @include('admin.challenges._form')
 @endsection
