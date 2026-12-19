@@ -19,6 +19,11 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    'wait' => [
+        'timeout' => (int) env('DB_WAIT_TIMEOUT', 60),
+        'interval' => (int) env('DB_WAIT_INTERVAL', 2),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

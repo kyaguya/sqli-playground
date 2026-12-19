@@ -34,8 +34,8 @@ Stakeholder browser
 ┌──────────────────────────────────────────┐
 │ Railway service: sqli-app                │
 │  repo root Dockerfile                    │
-│  Apache + Laravel 12, PORT=80            │
-│  healthcheck: GET /up                    │
+│  Apache + Laravel 12, listens on $PORT  │
+│  (default 80), healthcheck: GET /up      │
 │  1 replica, no volume                    │
 └──────────────────┬───────────────────────┘
                    │ Railway private network
@@ -71,7 +71,7 @@ Because registration is open and the repository ships documented development dem
 
 - Add a small reverse-proxy service (e.g., Caddy or nginx) as the **only** public service.
 - Protect it with HTTP Basic Auth (or OIDC) using secrets stored in Railway.
-- Give `sqli-app` **no public domain**; the proxy reaches `http://sqli-app.railway.internal:80`.
+- Give `sqli-app` **no public domain**; the proxy reaches `http://sqli-app.railway.internal:<effective-PORT>` (use `80` when `PORT=80` is set, otherwise Railway's injected `PORT`).
 - Set `APP_URL=https://<proxy-public-domain>` on `sqli-app`.
 - Requires an extra service/image and trusted-proxy configuration (Section 3).
 - Requires separate approval; not implemented in this repository.
@@ -140,9 +140,9 @@ Expected baseline: 52 passed (509 assertions).
 
 ---
 
-## 3. Approval-Required Code Hardening (Not Applied)
+## 3. Railway Startup Hardening and Remaining Approval Items
 
-These changes are recommended before public HTTPS exposure. They were **not applied** by the audit.
+The container now validates required startup variables, listens on Railway's injected `PORT` (default `80`), and waits for MySQL before migrating. Trusted-proxy support remains approval-required.
 
 ### 3.1 Trusted proxies for Railway
 
@@ -156,9 +156,17 @@ $middleware->trustProxies(at: '*');
 
 Prefer Railway's published proxy ranges if available; use `'*'` only with an understanding of spoofing risk and appropriate network controls. Verify redirects use `https://`, session cookies are `Secure`, and rate limits key on the real client IP.
 
-### 3.2 Database readiness (optional)
+### 3.2 Database readiness (implemented)
 
-The entrypoint runs `php artisan migrate --force` immediately. Railway has no `depends_on`. For a demo, deploy MySQL first and keep one app replica. If first-boot races recur, add a bounded DB-wait loop to `docker/entrypoint.sh` (owner review required).
+The entrypoint now:
+
+- validates `APP_KEY`, `PORT`, `DB_CONNECTION=mysql`, and either `DB_URL` or all required `DB_*` connection variables before any migration;
+- waits for MySQL with bounded retries (`DB_WAIT_TIMEOUT`, default `60`s, max `300`s; `DB_WAIT_INTERVAL`, default `2`s, max `30`s);
+- runs only `php artisan migrate --force` (never `migrate:fresh`, `db:wipe`, or seeding);
+- configures Apache's `Listen` directive and default `VirtualHost` to the effective `PORT`;
+- caches configuration, routes, and views, then starts Apache.
+
+Required database variables are `DB_CONNECTION=mysql` plus either `DB_URL` or all of `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`. Logs report variable names and sanitized SQLSTATE codes, never credential values.
 
 ### 3.3 Secure lab password handling (required only if secure lab is deployed)
 
@@ -252,7 +260,9 @@ Add these in the service Variables tab. Use Railway reference variables for DB v
 | `FILESYSTEM_DISK` | `local` |
 | `MAIL_MAILER` | `log` for demo (no email delivered) or `smtp` with SMTP vars |
 | `BCRYPT_ROUNDS` | `12` |
-| `PORT` | `80` |
+| `PORT` | Leave unset for Railway's injected value (commonly `8080`), or set a fixed value such as `80`; Apache listens on it |
+| `DB_WAIT_TIMEOUT` | Optional; default `60`, max `300` seconds |
+| `DB_WAIT_INTERVAL` | Optional; default `2`, max `30` seconds |
 
 Generate `APP_KEY` safely, for example:
 
@@ -266,6 +276,8 @@ Store it in Railway and the password manager. **Never reuse the local `.env` key
 
 Notes:
 
+- The container listens on Railway's injected `PORT` and defaults to `80` when `PORT` is absent. The public domain's **target port must equal the effective `PORT`**. If you previously set `PORT=80`, keep the domain target port at `80`; otherwise remove the override and set the domain target port to Railway's injected value.
+- The app requires `DB_CONNECTION=mysql` and either `DB_URL` or all of `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; the explicit mappings above are recommended.
 - No `REDIS_*`, `MEMCACHED_*`, `AWS_*`, `POSTMARK_*`, `RESEND_*`, or `SLACK_*` variables are required.
 - `SESSION_SECURE_COOKIE=true` requires HTTPS; ensure the public URL is HTTPS before sharing.
 - If `MAIL_MAILER=log`, avoid using `/forgot-password`; reset links may be written to logs at debug level. Use `LOG_LEVEL=warning` or configure SMTP.
@@ -280,10 +292,11 @@ Notes:
    - Apache image installs `pdo_mysql`.
    - `php artisan package:discover` succeeds.
 3. Watch deploy logs. The entrypoint should:
-   - Confirm `APP_KEY` is present.
+   - Confirm `APP_KEY` and required MySQL variables are present.
+   - Wait for MySQL with bounded retries.
    - Run migrations successfully against `MySQL`.
    - Cache config/routes/views.
-   - Start Apache.
+   - Configure Apache and start it on the effective `PORT`.
 4. If startup fails because MySQL was not ready, confirm MySQL is healthy and redeploy `sqli-app`. Do not change DB credentials unless necessary.
 5. Verify health endpoint internally or via the eventual gated URL: `GET /up` returns HTTP 200.
 
@@ -320,7 +333,7 @@ Choose and implement the approved option:
 **Option A — reverse proxy service (app stays private):**
 
 1. Deploy/configure the approved proxy service (separate from `sqli-app`) with HTTP Basic Auth or OIDC.
-2. Target upstream: `http://sqli-app.railway.internal:80`.
+2. Target upstream: `http://sqli-app.railway.internal:<effective-PORT>` (use `80` when `PORT=80` is set; otherwise use the Railway-injected `PORT`).
 3. Generate the public domain on the **proxy**, not on `sqli-app`.
 4. Set proxy headers (`Host`, `X-Forwarded-For`, `X-Forwarded-Proto: https`).
 5. Set `APP_URL` on `sqli-app` to `https://<proxy-public-domain>` and redeploy.
@@ -403,9 +416,9 @@ Run the full checklist in Section 6. Do not share the URL until every item passe
 
 ### 5.1 `sqli-app` (copy from Step 4)
 
-Required for boot/function: `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL`, `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION`, `LOG_CHANNEL`, `PORT`.
+Required for boot/function: `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL`, `DB_CONNECTION`, database access variables (`DB_URL` or `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`), `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION`, `LOG_CHANNEL`. Railway supplies `PORT` automatically; the container defaults to `80` if it is absent.
 
-Recommended/optional: `APP_NAME`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `LOG_LEVEL`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `MAIL_MAILER`, `BCRYPT_ROUNDS`, SMTP variables only if email delivery is required.
+Recommended/optional: `APP_NAME`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `LOG_LEVEL`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `MAIL_MAILER`, `BCRYPT_ROUNDS`, `DB_WAIT_TIMEOUT`, `DB_WAIT_INTERVAL`, SMTP variables only if email delivery is required.
 
 Do not set: local `DB_HOST=127.0.0.1`, local `.env` secrets, Redis/Memcached/AWS/Slack values, `APP_DEBUG=true`, or lab variables on the app service.
 
@@ -495,8 +508,9 @@ After the stakeholder demo:
 | Build fails in `assets` stage | Check build logs; ensure `package-lock.json` and Vite config unchanged; test `npm ci && npm run build` locally |
 | Build fails in vendor stage | Check Composer network/package issues; `--ignore-platform-reqs` hides extension mismatches, so verify runtime `php -m` after build |
 | Container exits with `APP_KEY must be set` | Add `APP_KEY` to `sqli-app` variables and redeploy |
-| Container exits during migration / DB connection error | MySQL not ready or wrong references; confirm `MySQL` healthy, reference variables resolve, same region; redeploy app; keep 1 replica |
-| Healthcheck fails `service unavailable` | Set `PORT=80`; healthcheck path `/up`; ensure Apache started; inspect logs |
+| Container exits with `Database configuration is incomplete or invalid` | Add/map the missing `DB_*` variables listed in the log and redeploy |
+| Container exits during migration / DB connection error | Check MySQL health, variable references, same region, and `DB_WAIT_TIMEOUT`; logs contain only sanitized SQLSTATE codes |
+| Healthcheck fails `service unavailable` | Confirm the public domain target port equals the effective `PORT`; Apache listens on `PORT` (default `80`); healthcheck path `/up`; inspect logs |
 | 500 error after changing variables | Config is cached at boot; redeploy/restart service |
 | `/up` 200 but pages redirect to `http://` or mixed content | Set HTTPS `APP_URL`; configure trusted proxies (Section 3.1); set `SESSION_SECURE_COOKIE=true` |
 | Login appears to succeed then bounces to login / 419 | Cookie `Secure`/domain mismatch, APP_URL mismatch, or proxy headers not trusted; verify HTTPS URL and proxies |

@@ -117,4 +117,40 @@ class InfrastructureTest extends TestCase
         $this->assertStringContainsString('npm run build', $contents);
         $this->assertStringContainsString('mysql', strtolower($contents));
     }
+
+    public function test_railway_container_startup_uses_dynamic_port_and_safe_validation(): void
+    {
+        $dockerfile = file_get_contents(base_path('Dockerfile'));
+        $entrypoint = file_get_contents(base_path('docker/entrypoint.sh'));
+
+        $this->assertStringContainsString('APACHE_DOCUMENT_ROOT=/var/www/html/public', $dockerfile);
+        $this->assertMatchesRegularExpression('/\bPORT=80\b/', $dockerfile);
+        $this->assertStringContainsString('a2enmod rewrite', $dockerfile);
+        $this->assertStringContainsString('EXPOSE 80', $dockerfile);
+        $this->assertStringContainsString('ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]', $dockerfile);
+
+        $this->assertStringContainsString('PORT="${PORT:-80}"', $entrypoint);
+        $this->assertStringContainsString('ports.conf', $entrypoint);
+        $this->assertStringContainsString('sites-available/000-default.conf', $entrypoint);
+        $this->assertStringContainsString('<VirtualHost', $entrypoint);
+        $this->assertStringContainsString('Listen', $entrypoint);
+        $this->assertStringContainsString('APP_KEY', $entrypoint);
+        $this->assertStringContainsString('DB_CONNECTION', $entrypoint);
+
+        foreach (['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'] as $variable) {
+            $this->assertStringContainsString($variable, $entrypoint);
+        }
+
+        $this->assertStringContainsString('php artisan db:wait', $entrypoint);
+        $this->assertStringContainsString('php artisan migrate --force', $entrypoint);
+        $this->assertStringNotContainsString('migrate:fresh', $entrypoint);
+        $this->assertStringNotContainsString('db:wipe', $entrypoint);
+        $this->assertStringNotContainsString('db:seed', $entrypoint);
+        $this->assertStringContainsString('exec apache2-foreground', $entrypoint);
+    }
+
+    public function test_health_endpoint_is_available(): void
+    {
+        $this->get('/up')->assertOk();
+    }
 }
